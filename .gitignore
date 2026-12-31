@@ -1,0 +1,21 @@
+# Generated files and local builds
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.spec
+*.exe
+*.log
+
+# Keep local modules and decompiled projects out of version control
+module_*.py
+wb_symbols.py
+warband.json
+layout/
+*.txt
+*.zip
+*.rar
+*.brf
+*.sco
+*.ini
