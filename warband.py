@@ -16,7 +16,7 @@ import wbtables
 from wbcore import Reader
 from wbsymbols import Symbols, constants, profile, read_python, walk
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 FORMATS = wbtables.FORMATS | wbassets.FORMATS | wbdata.FORMATS
 FIELDS = wbtables.FIELDS | wbassets.FIELDS | wbdata.FIELDS
 HEADERS = {
@@ -58,9 +58,9 @@ def encoding(blob):
 def fresh(source, output):
     root, dest = Path(source).resolve(strict=True), Path(output).resolve()
     if dest.exists():
-        raise FileExistsError(f'La destination existe déjà. Choisissez un nouveau dossier.\n{dest}')
+        raise FileExistsError(f'The destination already exists. Choose a new folder.\n{dest}')
     if dest.is_relative_to(root if root.is_dir() else root.parent):
-        raise ValueError("La destination doit être en dehors du dossier d’entrée.")
+        raise ValueError("Choose a destination outside the input folder.")
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.wbd-') as tmp:
         stage = Path(tmp) / 'data'
@@ -81,15 +81,15 @@ def read_table(filename, blob):
         name = HEADERS.get(stem, stem + 'file')
         match = re.match(r'\s*' + name + r'[ \t]+version[ \t]+' + str(version) + r'(?=\s|$)', text)
         if not match:
-            raise ValueError(f'En-tête attendu « {name} version {version} »')
+            raise ValueError(f'Expected header "{name} version {version}"')
         head, body = match.group(), text[match.end():]
     r = Reader(body, version)
     try:
         rows = decode(r)
         if r.remaining:
-            raise ValueError(f'{r.remaining} valeurs excédentaires')
+            raise ValueError(f'Found {r.remaining} extra values')
     except (ValueError, IndexError, OverflowError) as err:
-        raise ValueError(f'valeur {r.pos} sur {len(r.tokens)} — {err}') from err
+        raise ValueError(f'value {r.pos} of {len(r.tokens)} — {err}') from err
     return rows, body, dict(header=head, encoding=enc, sha256=sha(blob), rows=len(rows),
                             newline='\r\n' if '\r\n' in text else '\n', extra=r.meta)
 
@@ -105,7 +105,7 @@ def remember_layout(folder, name, original, canonical, info):
     model = canonical.split()
     tokens = original.split()
     if len(model) != len(tokens):
-        raise ValueError(f'Taille incohérente ({len(tokens)} → {len(model)})')
+        raise ValueError(f'Token count mismatch ({len(tokens)} → {len(model)})')
     spellings = {}
     for i, (a, b) in enumerate(zip(tokens, model)):
         if a != b:
@@ -115,7 +115,7 @@ def remember_layout(folder, name, original, canonical, info):
                     continue
             except InvalidOperation:
                 pass
-            raise ValueError(f'Écart de sérialisation à la valeur {i + 1}')
+            raise ValueError(f'Serialization mismatch at value {i + 1}')
     info['spellings'] = [[a, b, indices] for (a, b), indices in spellings.items()]
     info['canonical'] = sha(canonical.encode('utf8'))
     separators = re.sub(r'\S+', '|', original)
@@ -126,24 +126,24 @@ def remember_layout(folder, name, original, canonical, info):
 def formatted(folder, name, text, info):
     enc = info['encoding']
     if enc not in ('utf-8', 'utf-8-sig', 'cp1252', 'latin1'):
-        raise ValueError('Encodage de projet inconnu')
+        raise ValueError('Unknown project encoding')
     if sha(text.encode('utf8')) == info['canonical']:
         tokens = text.split()
         with gzip.open(folder / 'layout' / (name + '.gz'), 'rb') as layout:
             sep = layout.read(64 * 1024 * 1024 + 1).decode('utf8').split('|')
         if len(sep) != len(tokens) + 1 or any(x and not x.isspace() for x in sep):
-            raise ValueError('Séparateurs du projet invalides')
+            raise ValueError('Invalid project separators')
         for canonical, original, indices in info['spellings']:
             if Decimal(original) != Decimal(canonical):
-                raise ValueError('Graphie numérique invalide')
+                raise ValueError('Invalid number format')
             for i in indices:
                 if tokens[i] != canonical:
-                    raise ValueError('Position numérique incorrecte')
+                    raise ValueError('Incorrect numeric token position')
                 tokens[i] = original
         body = sep[0] + ''.join(a + b for a, b in zip(tokens, sep[1:]))
         result = (info['header'] + body).encode(enc)
         if sha(result) != info['sha256']:
-            raise ValueError('Échec de la vérification SHA-256 de la mise en forme')
+            raise ValueError('SHA-256 mismatch after restoring the original formatting')
         return result
     # Structural edits can shift every token. Use the actual format writer.
     line = info['newline']
@@ -156,12 +156,12 @@ def collect(source):
     if source.is_file():
         name = source.name.lower()
         if name not in FORMATS:
-            raise ValueError('Table non reconnue. Conservez le nom Warband du fichier TXT.')
+            raise ValueError('Unrecognized table. Keep the original Warband TXT filename.')
         return {name: source}
     files = {f.name.lower(): f for f in source.iterdir() if f.is_file()}
     found = {name: files[name] for name in FORMATS if name in files}
     if not found:
-        raise ValueError('Aucune table Warband dans ce dossier. Sélectionnez le module contenant scripts.txt.')
+        raise ValueError('No Warband tables found. Select the module folder containing scripts.txt.')
     return found
 
 
@@ -204,7 +204,7 @@ def decompile(source, output, progress=None):
         # Always read the written Python back, independently from the source directory.
         checked = _compile(folder, None, progress, 2 * len(files))
         if checked['changed']:
-            raise ValueError(f"Vérification en échec — {', '.join(checked['changes'])}")
+            raise ValueError(f"Verification failed — {', '.join(checked['changes'])}")
     return checked
 
 
@@ -212,7 +212,7 @@ def _compile(folder, output, progress, start=0):
     project = json.loads((folder / INDEX).read_text(encoding='utf8'))
     tables = project['tables']
     if project['format'] != 1 or not tables or set(tables) - FORMATS.keys():
-        raise ValueError('Format de projet inconnu')
+        raise ValueError('Unknown project format')
     data = {}
     total = start + 2 * len(tables)
     for i, name in enumerate(tables, 1):
@@ -236,7 +236,7 @@ def _compile(folder, output, progress, start=0):
                 changes.append(name)
                 rows, _, new = read_table(name, blob)
                 if len(rows) != len(data[var]) or write_body(name, rows, new, symbols).split() != body.split():
-                    raise ValueError('Modifications non stables à la relecture')
+                    raise ValueError('Edited data changed when read back')
                 refreshed[var] = rows
             if output is not None:
                 (output / name).write_bytes(blob)
@@ -284,7 +284,7 @@ def main():
         p.add_argument('source', type=Path)
         if name != 'verify':
             p.add_argument('output', type=Path)
-        p.add_argument('--report', type=Path, help='Nouveau fichier JSON de contrôle')
+        p.add_argument('--report', type=Path, help='Write the results to a new JSON file')
     args = parser.parse_args()
     try:
         if args.command == 'verify':

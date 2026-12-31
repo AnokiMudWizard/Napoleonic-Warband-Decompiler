@@ -23,7 +23,7 @@ def _vector(r, size):
 
 def _floats(values, size):
     if len(values) != size:
-        raise ValueError(f"{size} composantes attendues, reçu {len(values)}")
+        raise ValueError(f"Expected {size} components, got {len(values)}")
     return " ".join(map(_number, values))
 
 
@@ -106,7 +106,7 @@ def read_sounds(r):
         for _ in range(r.count()):
             index, variation = r.i(), r.i()
             if not 0 <= index < len(samples):
-                raise ValueError(f"snd_{name} : échantillon {index} hors table")
+                raise ValueError(f"snd_{name} — sample index {index} out of range")
             filename = samples[index][0]
             first_use.setdefault(filename, flags)
             if duplicates:
@@ -133,7 +133,7 @@ def write_sounds(rows, meta):
             elif len(sample) == 3:
                 filename, variation, pos = sample
                 if not 0 <= pos < len(samples) or samples[pos][0] != filename:
-                    raise ValueError(f"snd_{name} : référence audio incohérente à l'indice {pos}")
+                    raise ValueError(f"snd_{name} — inconsistent audio reference at index {pos}")
                 fields.extend((str(pos), str(variation)))
                 continue
             else:

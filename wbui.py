@@ -163,7 +163,7 @@ class Window:
         ttk.Label(top, text=f"{VERSION}    ·    Napoleonic Wars  /  Mods  /  Native", style="Sub.TLabel").pack(
             side="left", padx=pad)
         self.language = ttk.Combobox(top, state="readonly", values=("Français", "English"), width=10, font=font)
-        self.language.current(0)
+        self.language.current(1)
         self.language.pack(side="right")
         self.language.bind("<<ComboboxSelected>>", self.translate)
         body = ttk.Frame(self.root, padding=pad)

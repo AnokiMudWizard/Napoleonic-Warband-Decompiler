@@ -4,14 +4,14 @@ import math
 
 def number(value):
     if not math.isfinite(value):
-        raise ValueError("Nombre non fini")
+        raise ValueError("Non-finite number")
     fixed = f"{value:.6f}"
     return fixed if float(fixed) == value else str(value)
 
 
 def word(text):
     if not text or "\n" in text or "\r" in text:
-        raise ValueError("Texte vide ou multiligne, utiliser un espace ou ^")
+        raise ValueError("Empty or multiline text. Use a space or ^ instead.")
     return text.replace(" ", "_").replace("\t", "_")
 
 
@@ -31,7 +31,7 @@ class Reader:
 
     def take(self):
         if not self.remaining:
-            raise ValueError("fin de fichier inattendue")
+            raise ValueError("unexpected end of file")
         self.pos += 1
         return self.tokens[self.pos-1]
 
@@ -41,19 +41,19 @@ class Reader:
     def f(self):
         n = float(self.take())
         if not math.isfinite(n):
-            raise ValueError("Nombre non fini")
+            raise ValueError("Non-finite number")
         return n
 
     def count(self):
         n = self.i()
         if n < 0 or n > self.remaining:
-            raise ValueError(f"taille invalide ({n}, {self.remaining} valeurs restantes)")
+            raise ValueError(f"invalid count ({n}, {self.remaining} values remaining)")
         return n
 
     def id(self, prefix):
         key = self.take()
         if not key.startswith(prefix):
-            raise ValueError(f"identifiant {prefix}… attendu")
+            raise ValueError(f"expected an ID starting with {prefix}")
         return key[len(prefix):]
 
     def text(self):

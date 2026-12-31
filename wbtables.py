@@ -22,7 +22,7 @@ def pack(code, symbols):
     seq = [str(len(code))]
     for op, *args in code:
         if type(op) != int:
-            raise ValueError("opcode entier attendu")
+            raise ValueError("expected an integer opcode")
         seq.extend((str(op), str(len(args))))
         seq.extend(str(symbols.resolve(x)) for x in args)
     return ' '.join(seq)
@@ -74,7 +74,7 @@ def read_mission(r):
 def mission(row, s):
     name, flags, kind, desc, groups, events, *alias = row
     if len(alias) > 1:
-        raise ValueError("alias de mission invalide")
+        raise ValueError("invalid mission alias")
     out = f'mst_{name} {alias[0] if alias else name} {flags}  {kind}\n{word(desc)} \n\n{len(groups)} '
     for entry, spawn, override, ai, count, items in groups:
         out += f'{entry} {spawn} {override} {ai} {count} {len(items)}  '
@@ -117,7 +117,7 @@ def read_item(r):
 def item(row, s):
     name, label, plural, meshes, flags, caps, price, mods, stats, factions, events = row
     if len(stats) != 13:
-        raise ValueError(f'itm_{name} doit avoir 13 caractéristiques')
+        raise ValueError(f'itm_{name} must have 13 stats')
     line = f' itm_{name} {word(label)} {word(plural)} {len(meshes)} '
     line += ''.join(f' {mesh} {mask} ' for mesh, mask in meshes)
     line += f' {flags} {caps} {price} {mods} {number(stats[0])} ' + ' '.join(map(str, stats[1:]))

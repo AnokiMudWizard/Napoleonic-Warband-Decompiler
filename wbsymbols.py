@@ -90,7 +90,7 @@ class Symbols:
                     return (17 << 56) | idx
             if value in self.values:
                 return self.values[value]
-        raise ValueError(f'Opérande invalide ou référence introuvable {str(value)[:100]!r}')
+        raise ValueError(f'Invalid operand or unresolved reference {str(value)[:100]!r}')
 
     def arg(self, opcode, position, value):
         tag = value >> 56
@@ -178,7 +178,7 @@ def constants(path):
 def literal(node):
     if isinstance(node, ast.Constant) and type(node.value) in (str, float, int):
         if isinstance(node.value, float) and not math.isfinite(node.value):
-            raise ValueError(f'Valeur non finie, ligne {node.lineno}')
+            raise ValueError(f'Non-finite value at line {node.lineno}')
         return node.value
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
         n = literal(node.operand)
@@ -192,7 +192,7 @@ def literal(node):
         return tuple(literal(n) for n in node.elts)
     if isinstance(node, ast.List):
         return [literal(n) for n in node.elts]
-    raise ValueError(f'Expression non prise en charge, ligne {node.lineno}')
+    raise ValueError(f'Unsupported expression at line {node.lineno}')
 
 
 def read_python(path, variable):
@@ -200,12 +200,12 @@ def read_python(path, variable):
     if body and isinstance(body[0], ast.ImportFrom):
         imp = body.pop(0)
         if imp.module != 'wb_symbols' or imp.level or len(imp.names) != 1 or imp.names[0].name != '*':
-            raise ValueError('Import inattendu')
+            raise ValueError('Unexpected import')
     if len(body) != 1 or not isinstance(body[0], ast.Assign):
-        raise ValueError(f'Une seule affectation à {variable} est attendue')
+        raise ValueError(f'Expected exactly one assignment to {variable}')
     assign = body[0]
     if len(assign.targets) != 1 or getattr(assign.targets[0], 'id', None) != variable:
-        raise ValueError(f'Variable {variable} attendue')
+        raise ValueError(f'Expected variable {variable}')
     if not isinstance(assign.value, ast.List):
-        raise ValueError('Liste attendue')
+        raise ValueError('Expected a list')
     return literal(assign.value)

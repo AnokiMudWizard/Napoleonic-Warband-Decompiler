@@ -13,7 +13,7 @@ from wbsymbols import read_python
 
 def compare(archive, project):
     if hashlib.sha256(archive.read_bytes()).hexdigest() != ARCHIVE:
-        raise ValueError('Archive NW différente de la référence 1.210')
+        raise ValueError('The NW archive does not match the 1.210 reference archive')
     with zipfile.ZipFile(archive) as z:
         def get(name):
             path, = [p for p in z.namelist() if p.endswith('/mm dev - MS/' + name + '.py')]
@@ -29,7 +29,7 @@ def compare(archive, project):
             return ops[node.id]
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
             return opcode(node.left) | opcode(node.right)
-        raise ValueError(f'Expression inconnue dans la source officielle, ligne {node.lineno}')
+        raise ValueError(f'Unrecognized expression in the official source at line {node.lineno}')
 
     expected, = [node.value.elts for node in ast.parse(code).body
                  if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') == 'scripts']
@@ -37,16 +37,16 @@ def compare(archive, project):
     matched_ops = calls = 0
     for i, (src, dst) in enumerate(zip(expected, generated, strict=True)):
         if src.elts[0].value.lower() != dst[0]:
-            raise ValueError(f'Identifiant de script divergent en position {i}')
+            raise ValueError(f'Script ID mismatch at index {i}')
         for j, (expr, statement) in enumerate(zip(src.elts[-1].elts, dst[-1], strict=True)):
             fields = expr.elts if isinstance(expr, ast.Tuple) else [expr]
             op = opcode(fields[0])
             if op != statement[0] or len(fields) != len(statement):
-                raise ValueError(f'Opcode ou arité différente au script {i}, opération {j}')
+                raise ValueError(f'Opcode or argument count mismatch in script {i}, operation {j}')
             matched_ops += 1
             if op & 0x3fffffff == 1:
                 if fields[1].value.lower() != statement[1]:
-                    raise ValueError(f'Cible différente au script {i}, opération {j}')
+                    raise ValueError(f'Target mismatch in script {i}, operation {j}')
                 calls += 1
     return dict(script_ids=len(generated), opcodes_and_arity=matched_ops, call_targets=calls)
 

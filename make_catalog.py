@@ -22,7 +22,7 @@ KINDS = {
 
 def generate(path):
     if hashlib.sha256(path.read_bytes()).hexdigest() != ARCHIVE:
-        raise ValueError('Archive NW 1.210 inattendue')
+        raise ValueError('Unexpected NW 1.210 archive')
     with zipfile.ZipFile(path) as z:
         def header(key):
             name, = [n for n in z.namelist() if n.endswith('/mm dev - MS/header_' + key + '.py')]

@@ -25,7 +25,7 @@ def _ints(r, size):
 
 def _fixed(data, size, name):
     if len(data) != size:
-        raise ValueError(f"{name} : {size} valeurs attendues, reçu {len(data)}")
+        raise ValueError(f"{name} — expected {size} values, got {len(data)}")
     return data
 
 
@@ -33,14 +33,14 @@ def _pack(words, bits):
     acc = 0
     for word in words:
         if not 0 <= word < (1 << bits):
-            raise ValueError(f"Valeur {word} hors du champ non signé de {bits} bits")
+            raise ValueError(f"Value {word} does not fit in an unsigned {bits}-bit field")
         acc = (acc << bits) | word
     return acc
 
 
 def _face_words(key):
     if not 0 <= key < 1 << 256:
-        raise ValueError("Clé de visage non signée sur 256 bits attendue")
+        raise ValueError("Expected an unsigned 256-bit face key")
     return [(key >> i) & ((1 << 64) - 1) for i in (192, 128, 64, 0)]
 
 
@@ -72,7 +72,7 @@ def _write_troops(rows, meta):
         lines.append(_line("trp_" + ident, _token(name), _token(plural), image, flags,
                            scene, reserved, faction, upgrade1, upgrade2))
         if len(inventory) > 64:
-            raise ValueError(f"trp_{ident} : inventaire de plus de 64 emplacements")
+            raise ValueError(f"trp_{ident} — inventory exceeds 64 slots")
         slots = [(item, 0) if isinstance(item, int) else item for item in inventory]
         slots.extend([(-1, 0)] * (64 - len(slots)))
         lines.append(" ".join(f"{item} {mod}" for item, mod in slots))
@@ -82,7 +82,7 @@ def _write_troops(rows, meta):
         seen = set()
         for index, value in skills:
             if not 0 <= index < 48 or index in seen:
-                raise ValueError(f"trp_{ident} : compétence {index} invalide ou dupliquée")
+                raise ValueError(f"trp_{ident} — invalid or duplicate skill {index}")
             seen.add(index)
             levels[index] = value
         bits = _pack(reversed(levels), 4)
@@ -122,7 +122,7 @@ def _write_factions(rows, meta):
         for target, relation in row[4]:
             j = ids.get(target, target)
             if not isinstance(j, int) or not 0 <= j < n or j in matrix[i]:
-                raise ValueError(f"fac_{row[0]} : relation inconnue ou dupliquée avec {target}")
+                raise ValueError(f"fac_{row[0]} — unknown or duplicate relation with {target}")
             matrix[i][j] = relation
             if not meta.get("directed"):
                 matrix[j][i] = relation
@@ -137,7 +137,7 @@ def _write_factions(rows, meta):
 def _read_parties(r):
     count = r.count()
     if r.count() != count:
-        raise ValueError("Tailles incohérentes dans parties.txt")
+        raise ValueError("Inconsistent counts in parties.txt")
     rows = []
     for i in range(count):
         marker = _ints(r, 3)
@@ -197,7 +197,7 @@ def _write_party_templates(rows, meta):
     lines = [str(len(rows))]
     for ident, name, flags, menu, faction, personality, stacks in rows:
         if len(stacks) > 6:
-            raise ValueError(f"pt_{ident} : maximum de six groupes dépassé")
+            raise ValueError(f"pt_{ident} — more than six troop stacks")
         parts = ["pt_" + ident, _token(name), flags, menu, faction, personality]
         for stack in stacks:
             parts.extend((-1,) if stack is None else _fixed(stack, 4, "stack"))
