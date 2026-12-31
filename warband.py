@@ -16,7 +16,7 @@ import wbtables
 from wbcore import Reader
 from wbsymbols import Symbols, constants, profile, read_python, walk
 
-VERSION = '1.0.1'
+VERSION = '1.1.0'
 FORMATS = wbtables.FORMATS | wbassets.FORMATS | wbdata.FORMATS
 FIELDS = wbtables.FIELDS | wbassets.FIELDS | wbdata.FIELDS
 HEADERS = {
@@ -276,7 +276,7 @@ def main():
         from wbui import run
         run()
         return 0
-    parser = argparse.ArgumentParser(description='Warband Decompiler ' + VERSION)
+    parser = argparse.ArgumentParser(description='Napoleonic & Warband - Decompiler ' + VERSION)
     parser.add_argument('--version', action='version', version=VERSION)
     subs = parser.add_subparsers(dest='command', required=True)
     for name in ('decompile', 'rebuild', 'verify'):

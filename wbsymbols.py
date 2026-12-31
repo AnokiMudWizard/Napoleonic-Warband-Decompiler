@@ -163,7 +163,7 @@ class Symbols:
 
     def export(self, file, var, rows, fields):
         with file.open('w', encoding='utf8', newline='\n') as stream:
-            stream.write('# -*- coding: utf-8 -*-\n# Warband Decompiler | ' + self.mode + '\n')
+            stream.write('# -*- coding: utf-8 -*-\n# Napoleonic & Warband - Decompiler | ' + self.mode + '\n')
             stream.write('# ' + fields + '\nfrom wb_symbols import *\n\n' + var + ' = [\n')
             for i, row in enumerate(rows):
                 stream.write(f'    # {i}\n    {self.render(row)},\n')
