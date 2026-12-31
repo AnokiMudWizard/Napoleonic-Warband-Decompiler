@@ -1,5 +1,6 @@
 """Small, independent fixtures. Run with python -B -m unittest -v."""
 import gzip
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -105,6 +106,71 @@ class TestDecompiler(unittest.TestCase):
         report = decompile(self.src, self.project)
         self.assertEqual(report['unresolved_calls'], 1)
         self.assertIn('(call_script, 23)', self.module.read_text(encoding='utf8'))
+
+    def test_sparse_party_template(self):
+        source = self.src / 'party_templates.txt'
+        original = b'partytemplatesfile version 1\r\n1\r\npt_camp Camp 0 0 1 0 -1 1 4 6 0 -1 2 7 9 0 -1 -1 \r\n'
+        source.write_bytes(original)
+        decompile(source, self.project)
+        rebuild(self.project, self.dest)
+        self.assertEqual((self.dest / source.name).read_bytes(), original)
+        path = self.project / 'module_party_templates.py'
+        body = path.read_text(encoding='utf8')
+        self.assertIn('[(), (1, 4, 6, 0), (), (2, 7, 9, 0)]', body)
+        path.write_text(body.replace('(1, 4, 6, 0)', '(1, 5, 6, 0)'), encoding='utf8')
+        edited = self.root / 'edited'
+        rebuild(self.project, edited)
+        self.assertEqual((edited / source.name).read_bytes().split(), original.replace(b'1 4 6', b'1 5 6').split())
+
+    def test_wrong_call_target_even_if_raw_index_is_identical(self):
+        self.scripts('1 1 1 0')
+        (self.src / 'skills.txt').write_bytes(b'1\nskl_test Test 0 1 Description\n')
+        decompile(self.src, self.project)
+        source = self.module.read_text(encoding='utf8')
+        for bad in ("(call_script, 'skl_test')", "(neg | call_script, 'tag:skl_test')",
+                    "(this_or_next | call_script,)", "(call_script, 288230376151711744)"):
+            with self.subTest(call=bad):
+                self.module.write_text(source.replace("(call_script, 'script_a')", bad), encoding='utf8')
+                with self.assertRaisesRegex(ValueError, 'call_script'):
+                    verify(self.project)
+                with self.assertRaisesRegex(ValueError, 'call_script'):
+                    rebuild(self.project, self.dest)
+                self.assertFalse(self.dest.exists())
+
+    def test_keep_existing_calls_and_accept_dynamic_new_targets(self):
+        self.scripts(f'2 1 0 1 1 {19 << 56}')
+        (self.src / 'variables.txt').write_bytes(b'count\n')
+        (self.src / 'skills.txt').write_bytes(b'1\nskl_test Test 0 1 Description\n')
+        decompile(self.src, self.project)
+        source = self.module.read_text(encoding='utf8').rstrip()[:-1]
+        extra = ("    ('new', [(call_script, reg1), (call_script, '$count'), "
+                 "(call_script, ':local_3'), (call_script, 0), (call_script, 'script_b')]),\n]\n")
+        self.module.write_text(source + extra, encoding='utf8')
+        result = rebuild(self.project, self.dest)
+        self.assertEqual((result['operations'], result['raw_calls'], result['tagged_calls']), (7, 1, 1))
+        rows = read_table('scripts.txt', (self.dest / 'scripts.txt').read_bytes())[0]
+        self.assertEqual(rows[0][1], [(1,), (1, 19 << 56)])
+        self.assertEqual(rows[-1][1], [(1, (1 << 56) + 1), (1, 2 << 56), (1, (17 << 56) + 3),
+                                       (1, 0), (1, (13 << 56) + 1)])
+        self.module.write_text(source + extra.replace('(call_script, reg1)', '(call_script,)'), encoding='utf8')
+        with self.assertRaisesRegex(ValueError, 'missing target'):
+            verify(self.project)
+
+    def test_legacy_call_in_unchanged_table(self):
+        self.scripts('1 1 0')
+        (self.src / 'simple_triggers.txt').write_bytes(b'simple_triggers_file version 1\n1\n5.0 0\n')
+        decompile(self.src, self.project)
+        index = self.project / 'warband.json'
+        info = json.loads(index.read_text(encoding='utf8'))
+        info['tables']['scripts.txt']['extra'].pop('call_issues')
+        index.write_text(json.dumps(info), encoding='utf8')
+        self.assertEqual(verify(self.project)['changed'], 0)
+        trigger = self.project / 'module_simple_triggers.py'
+        trigger.write_text('simple_triggers = [(7, [(call_script, 0)])]', encoding='utf8')
+        self.assertEqual(verify(self.project)['changes'], ['simple_triggers.txt'])
+        trigger.write_text('simple_triggers = [(7, [(call_script,)])]', encoding='utf8')
+        with self.assertRaisesRegex(ValueError, 'missing target'):
+            verify(self.project)
 
     def test_duplicates_keep_distinct_indices(self):
         self.scripts('2 1 1 0 1 1 1', target='a')

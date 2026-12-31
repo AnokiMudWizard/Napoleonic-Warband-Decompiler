@@ -7,7 +7,7 @@ FIELDS = {
     "troops": "id, name, plural, flags, scene, reserved, faction, items [item or (item, modifier)], (str, agi, int, cha, level), proficiencies[7], skills [(index, level)], face1, face2, image, upgrade1, upgrade2",
     "factions": "id, name, flags, coherence, relations [(faction, value)], ranks, color",
     "parties": "id, name, flags, menu, template, faction, personality, behavior, target, (x, y), members [(troop, count, flags[, wounded])], bearing (radians)[, nonstandard header]",
-    "party_templates": "id, name, flags, menu, faction, personality, stacks [(troop, min, max, flags)]",
+    "party_templates": "id, name, flags, menu, faction, personality, stacks [(troop, min, max, flags) or () for an empty slot]",
     "skills": "id, name, flags, max_level, description",
     "quests": "id, name, flags, description",
     "scenes": "id, flags, mesh, body, min_xy, max_xy, water, terrain_code, passages, chests, outer_terrain[, display_id]",
@@ -186,8 +186,8 @@ def _read_party_templates(r):
         stacks = []
         for _ in range(6):
             troop = r.i()
-            stacks.append(None if troop == -1 else (troop, *_ints(r, 3)))
-        while stacks and stacks[-1] is None:
+            stacks.append(() if troop == -1 else (troop, *_ints(r, 3)))
+        while stacks and stacks[-1] == ():
             stacks.pop()
         rows.append((ident, name, *stats, stacks))
     return rows
@@ -200,7 +200,7 @@ def _write_party_templates(rows, meta):
             raise ValueError(f"pt_{ident} — more than six troop stacks")
         parts = ["pt_" + ident, _token(name), flags, menu, faction, personality]
         for stack in stacks:
-            parts.extend((-1,) if stack is None else _fixed(stack, 4, "stack"))
+            parts.extend((-1,) if stack is None or stack == () else _fixed(stack, 4, "stack"))
         parts.extend([-1] * (6 - len(stacks)))
         lines.append(_line(*parts))
     return "\n".join(lines) + "\n"

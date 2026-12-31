@@ -1,8 +1,8 @@
 # Windows version resource for PyInstaller --version-file.
 VSVersionInfo(
     ffi=FixedFileInfo(
-        filevers=(1, 1, 0, 0),
-        prodvers=(1, 1, 0, 0),
+        filevers=(1, 1, 1, 0),
+        prodvers=(1, 1, 1, 0),
         mask=0x3F,
         flags=0,
         OS=0x40004,
@@ -15,11 +15,11 @@ VSVersionInfo(
             StringTable("040904B0", [
                 StringStruct("CompanyName", "AnokiMudWizard"),
                 StringStruct("FileDescription", "Napoleonic & Warband - Decompiler"),
-                StringStruct("FileVersion", "1.1.0"),
+                StringStruct("FileVersion", "1.1.1"),
                 StringStruct("InternalName", "Napoleonic & Warband - Decompiler"),
                 StringStruct("OriginalFilename", "Napoleonic & Warband - Decompiler.exe"),
                 StringStruct("ProductName", "Napoleonic & Warband - Decompiler"),
-                StringStruct("ProductVersion", "1.1.0"),
+                StringStruct("ProductVersion", "1.1.1"),
             ]),
         ]),
         VarFileInfo([VarStruct("Translation", [1033, 1200])]),

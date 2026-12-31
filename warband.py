@@ -16,7 +16,7 @@ import wbtables
 from wbcore import Reader
 from wbsymbols import Symbols, constants, profile, read_python, walk
 
-VERSION = '1.1.0'
+VERSION = '1.1.1'
 FORMATS = wbtables.FORMATS | wbassets.FORMATS | wbdata.FORMATS
 FIELDS = wbtables.FIELDS | wbassets.FIELDS | wbdata.FIELDS
 HEADERS = {
@@ -235,6 +235,10 @@ def _compile(folder, output, progress, start=0):
             if hashes[name] != info['sha256']:
                 changes.append(name)
                 rows, _, new = read_table(name, blob)
+                original_issues = info['extra'].get('call_issues', {})
+                for issue, count in new['extra'].get('call_issues', {}).items():
+                    if count > original_issues.get(issue, 0):
+                        raise ValueError(f'call_script: {issue}')
                 if len(rows) != len(data[var]) or write_body(name, rows, new, symbols).split() != body.split():
                     raise ValueError('Edited data changed when read back')
                 refreshed[var] = rows

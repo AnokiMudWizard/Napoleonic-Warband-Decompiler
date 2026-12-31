@@ -4,11 +4,17 @@ Edit the scripts and data of Mount & Blade: Warband modules, including **Napoleo
 
 **[Download for Windows x64](https://github.com/AnokiMudWizard/Napoleonic-Warband-Decompiler/releases/latest/download/Napoleonic-Warband-Decompiler-win-x64.exe)** · [Release notes and SHA-256](https://github.com/AnokiMudWizard/Napoleonic-Warband-Decompiler/releases/latest) · [Run from source](#run-from-source)
 
-The portable Windows launcher in version 1.1.0 opens in English and includes a French interface option. It requires no separate Python installation.
+The portable Windows launcher in version 1.1.1 opens in English and includes a French interface option. It requires no separate Python installation.
 
 Prefer to run the Python files directly? [Download the source edition for Windows](https://github.com/AnokiMudWizard/Napoleonic-Warband-Decompiler/releases/latest/download/Napoleonic-Warband-Decompiler-source.zip), extract the whole folder and double-click **Launch.bat**. This option requires [Python, Tk and Pillow](#run-from-source).
 
 ![Napoleonic & Warband - Decompiler launcher with input, Python project and TXT output folders](docs/launcher.png)
+
+## Changes in 1.1.1
+
+- Preserve empty slots between troop stacks in party templates. An empty slot in the exported list is represented by `()`.
+- Detect a missing `call_script` target or a known non-script object used as the target in edited tables. This also catches a raw object name that shares an index with a valid script. Registers, variables, numeric indices and existing compiled data remain supported.
+- [Compatibility tests and limits](TESTS.md) cover Native, Full Invasion Osiris, Napoleonic Wars and three NW mods.
 
 ## First run
 
@@ -20,6 +26,18 @@ Prefer to run the Python files directly? [Download the source edition for Window
 6. Choose a new **TXT output** folder and click **Rebuild**. Review the changed files before testing them in a separate copy of the complete module.
 
 The app never installs the rebuilt files. A folder of reconstructed TXT files alone cannot run as a game module.
+
+### Finding the tested mods
+
+Select the folder that contains `scripts.txt` and `module.ini`. The game can use several Steam libraries. Start with the one that contains the mod.
+
+| Module | Typical folder relative to `steamapps` |
+| --- | --- |
+| North and South First Manassas | `common/MountBlade Warband/Modules/North and South First Manassas` |
+| Blood and Iron | `workshop/content/48700/2594229472` |
+| War of 1812 | `workshop/content/48700/546946065` |
+
+The tool looks at the table contents, so an installation under a different name works too. Keep generated projects and rebuilds outside the Steam and Workshop folders. For a test, copy a complete module to a new location and replace only the intended tables in that copy. Keep the module's other files, including its own scenes and resources.
 
 ## What makes NW different?
 
@@ -83,6 +101,18 @@ The app recognizes 30 tables. The names below omit the `.txt` extension.
 - Compilation discards information such as local variable names, comments, macros and the author’s original expressions. Those details cannot be recovered reliably.
 - The app verifies unchanged tables by SHA-256. It writes edited tables in standard formatting and reads them back. A successful check alone cannot establish gameplay correctness.
 - Compiler tracking files, configuration, binary scenes, shaders, game assets and additional mod-specific formats fall outside these 30 tables. Use only material you have permission to work with and share.
+
+If a project exported with 1.1.0 or earlier contains an unusual pre-existing script call, re-export the original tables with 1.1.1 before editing that table. The new project records those exceptions by table and issue type. This check cannot decide whether a raw numeric target is logically correct. When changing quick string text, update every corresponding `@text` reference as well.
+
+## Which Python version do I need?
+
+| Workflow | Requirement |
+| --- | --- |
+| Portable Windows EXE, including **Rebuild** | No separate Python installation. The EXE bundles its own runtime. |
+| This project's `Launch.bat` or source code | Python 3.10 or later. The GUI also needs Tk and Pillow. |
+| Original [Napoleonic Wars 1.210 Module System](https://download.taleworlds.com/mb_warband_napoleonic_wars_source_1210.zip) and its `build_module.bat` | Python 2.7 was used for the reference build. Its original processor scripts use Python 2 syntax. |
+
+For a mod's compiled TXT files, edit the exported data and use **Rebuild** in this tool. Keep `warband.json` and the `layout/` folder. This export is not a drop-in replacement for a TaleWorlds source tree. If you already have the original Module System sources, you can work directly with that SDK. There is no need to change your system-wide Python settings.
 
 ## Run from source
 

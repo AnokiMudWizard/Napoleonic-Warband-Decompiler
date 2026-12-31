@@ -10,11 +10,33 @@ class Timer(float):
     """First trigger interval or re-arm value, possibly a named event."""
 
 
+# call_script with either, both or neither of neg and this_or_next.
+_CALLS = {1 | (flags << 30) for flags in range(4)}
+
+
+def _record_unusual_call(r, args):
+    # Keep pre-existing anomalies when another part of the table is edited.
+    # Raw script indices, registers, variables and unknown extension tags are
+    # valid here. Only reject known non-script object types in new calls.
+    if not args:
+        issue = "missing target"
+    else:
+        tag = args[0] >> 56
+        if not 3 <= tag <= 25 or tag in (13, 17):
+            return
+        issue = f"non-script target {args[0]} (tag {tag})"
+    issues = r.meta.setdefault("call_issues", {})
+    issues[issue] = issues.get(issue, 0) + 1
+
+
 def block(r):
     code = Block()
     for _ in range(r.count()):
         op = r.i()
-        code.append((op, *(r.i() for _ in range(r.count()))))
+        statement = (op, *(r.i() for _ in range(r.count())))
+        if op in _CALLS:
+            _record_unusual_call(r, statement[1:])
+        code.append(statement)
     return code
 
 
@@ -23,6 +45,12 @@ def pack(code, symbols):
     for op, *args in code:
         if type(op) != int:
             raise ValueError("expected an integer opcode")
+        # A wrong object name can otherwise become a valid raw script index,
+        # even leaving every byte unchanged (e.g. item 0 and script 0).
+        if (op in _CALLS and args and isinstance(args[0], str)
+                and not args[0].startswith(("script_", "raw:script_"))
+                and symbols.resolve(args[0]) >> 56 == 0):
+            raise ValueError(f"call_script: expected a script target, got {args[0]!r}")
         seq.extend((str(op), str(len(args))))
         seq.extend(str(symbols.resolve(x)) for x in args)
     return ' '.join(seq)
